@@ -23,16 +23,16 @@
 <body>
 <a class="top" href="./"><img src="icon.png" alt=""><span>Faber Studios</span></a>
 <h1>Privacy Policy — Chak's Kitchen</h1>
-<p class="muted">Last updated: November 2026</p>
+<p class="muted">Last updated: 29 November 2026</p>
 
 <p>This Privacy Policy explains how <strong>Faber Studios</strong> ("we", "us") handles information in
 connection with the mobile game <strong>Chak's Kitchen: Merge &amp; Cook</strong> ("the Game").</p>
 
 <div class="box">
-<strong>Short version:</strong> we do not run our own servers and we do not collect your personal data
-ourselves. The Game shows optional rewarded ads through Google AdMob and sells optional in-app purchases
-through Google Play. Google processes data for those two features, as described below. Your game progress
-stays on your device.
+<strong>Short version:</strong> you never need an account, e-mail or password to play. Your game progress
+stays on your device. A few optional features — reporting a bug, redeeming gift codes, receiving gifts from
+us and inviting friends — use a small online service (Google Firebase) with an anonymous player ID. The Game
+also shows optional rewarded ads through Google AdMob and sells optional in-app purchases through Google Play.
 </div>
 
 <h2>1. Who we are</h2>
@@ -40,15 +40,40 @@ stays on your device.
 Contact: <a href="mailto:faber.faberski@gmail.com">faber.faberski@gmail.com</a></p>
 
 <h2>2. Data we collect ourselves</h2>
-<p><strong>None.</strong> The Game has no registration, no login and no user profile, and it does not ask
-for your name, e-mail address, phone number or location. We do not use analytics tools.</p>
+<p>The Game has no registration and no login, and it never asks for your name, e-mail address, phone number
+or location. To make the online features below work, the Game creates an <strong>anonymous player ID</strong>
+(a random identifier, shown in the Game as "Player ID" under <em>Settings → Help &amp; gifts</em>). It is not
+linked to your name, e-mail or Google account. We process:</p>
+<ul>
+<li><strong>Bug reports</strong> — only when you send one: the text you type, an image you choose to attach
+(a screenshot of the Game or a picture you pick from your gallery), and technical details that help us find the
+problem: game version, device model, Android version, device language, number of contracts completed and the
+date. Please do not include personal information in reports or attached images.</li>
+<li><strong>Gifts and gift codes</strong> — which gifts we sent to your player ID and whether you claimed them,
+and which gift codes your player ID has redeemed (so a code can only be used once per player).</li>
+<li><strong>Invites</strong> — your personal invite code; when someone joins with a code, a record linking the
+two anonymous player IDs and whether the new player finished their first contract (so the inviter can be
+rewarded). To make sure one phone can only be invited once, we store a one-way hash of the device's Android ID
+(the original ID cannot be read back from it).</li>
+</ul>
+<p>We use this data only to run these features, fix bugs and prevent abuse of rewards. We do not sell it, use
+it for advertising or share it with anyone except our service provider below. We do not use analytics tools.</p>
 
-<h2>3. Where your progress is stored</h2>
+<h2>3. Where the data is stored (Google Firebase)</h2>
+<p>The data in section 2 is stored in Google Firebase (Cloud Firestore and Firebase Authentication), operated by
+Google as our service provider, in the European Union (Warsaw, Poland region). See the
+<a href="https://firebase.google.com/support/privacy">Firebase privacy information</a>. We keep bug reports for as
+long as needed to handle them and no longer than 12 months; gift, code and invite records are kept while the
+feature is active, to prevent rewards from being granted twice.</p>
 <p>Your game progress — contracts completed, coins, energy, board layout, settings and technical purchase
-records needed to avoid granting a purchase twice — is saved in a file inside the Game's own private storage
-on your device. We do not receive this file. Uninstalling the Game deletes it and your progress with it.</p>
+records needed to avoid granting a purchase twice — is saved in a file inside the Game's own private storage on
+your device. We do not receive this file. Uninstalling the Game deletes it and your progress with it.</p>
 
-<h2>4. Advertising (Google AdMob)</h2>
+<h2>4. Install referrer (invite links)</h2>
+<p>If you install the Game from a friend's invite link, Google Play passes the invite code from that link to the
+Game (Google Play Install Referrer). The Game uses it only to apply the invite automatically.</p>
+
+<h2>5. Advertising (Google AdMob)</h2>
 <p>The Game offers optional rewarded ads: you choose to watch an ad in exchange for an in-game reward.
 Ads are provided by Google AdMob. To deliver ads, measure them and prevent fraud, Google's software in the
 Game may collect and process data such as your device's advertising ID, IP address, device information,
@@ -56,39 +81,41 @@ and information about your interaction with ads. This data is handled by Google,
 <p>Read more in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and in
 <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from apps that use its services</a>.</p>
 
-<h2>5. Your advertising choices</h2>
+<h2>6. Your advertising choices</h2>
 <p>If you are in the European Economic Area, the United Kingdom or Switzerland, the Game asks for your
 consent choices before personalised advertising is used. Where the option is required, you can change your
 choices at any time using <strong>Privacy options</strong> in the Game's Settings. You can also reset or
 delete your advertising ID in your Android device settings.</p>
 
-<h2>6. In-app purchases (Google Play)</h2>
+<h2>7. In-app purchases (Google Play)</h2>
 <p>Optional purchases are processed by Google Play under your Google account. We do not receive your payment
 card details or billing address. The Game receives only the technical details of a purchase (such as the
 product and a purchase token) needed to deliver the item. See the
 <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and the Google Play Terms of Service.</p>
 
-<h2>7. Internet and permissions</h2>
-<p>The Game uses internet access and network state permissions, and the advertising ID permission, only for
-the ads and purchases described above. It does not access your contacts, camera, microphone, photos, files
-or location.</p>
+<h2>8. Internet and permissions</h2>
+<p>The Game uses internet access and network state permissions, and the advertising ID permission, for the ads,
+purchases and online features described above. It does not access your contacts, camera, microphone or
+location. It does not request access to your photos or files: if you choose to attach a picture to a bug
+report, you pick it yourself in the system file picker, and only that one picture is sent.</p>
 
-<h2>8. Children</h2>
+<h2>9. Children</h2>
 <p>The Game is intended for a general audience and is <strong>not directed at children under 13</strong>.
 We do not knowingly collect personal data from children. If you believe a child has provided personal data
 in connection with the Game, contact us at the address above.</p>
 
-<h2>9. Your rights</h2>
+<h2>10. Your rights</h2>
 <p>Data protection laws such as the GDPR give you rights to access, correct or delete personal data and to
-object to or withdraw consent for certain processing. We hold no personal data about you. For data processed
+object to or withdraw consent for certain processing. To access or delete the data described in section 2,
+e-mail us your Player ID (shown in <em>Settings → Help &amp; gifts</em>) and we will handle your request. For data processed
 by Google, use your Google account settings and the options described above. You may also complain to your
 local data protection authority; in Poland this is the President of the Personal Data Protection Office (UODO).</p>
 
-<h2>10. Changes to this policy</h2>
+<h2>11. Changes to this policy</h2>
 <p>We may update this Privacy Policy as the Game develops. Changes will be posted on this page with a new
 "Last updated" date.</p>
 
-<h2>11. Contact</h2>
+<h2>12. Contact</h2>
 <p>Questions? Write to <a href="mailto:faber.faberski@gmail.com">faber.faberski@gmail.com</a>.</p>
 
 </body>
