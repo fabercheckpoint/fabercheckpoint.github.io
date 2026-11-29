@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chak's Kitchen – panel</title>
+<style>
+  :root { --bg:#fbf3e4; --card:#fff; --ink:#2b1b0f; --brown:#7a4a1c; --green:#3d9a2e; --muted:#8a7660; --line:#e7d8bf; --red:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:12px; padding:12px 16px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 12px 0 0; }
+  nav button { margin-right:6px; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px; cursor:pointer; }
+  button.primary { background:var(--green); color:#fff; border-color:var(--green); }
+  button.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+  input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .meta { color:var(--muted); font-size:13px; }
+  .report { display:grid; grid-template-columns:1fr 160px; gap:14px; }
+  .report img { width:160px; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; }
+  .report p { white-space:pre-wrap; margin:8px 0; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:#eee; }
+  .tag.new { background:#ffe7b3; } .tag.done { background:#d6f0cc; } .tag.gifted { background:#d8e6ff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:2px; }
+  .gift-form { margin-top:10px; padding:12px; border:1px dashed var(--brown); border-radius:10px; display:none; }
+  .gift-form.open { display:block; }
+  .msg { padding:8px 12px; border-radius:8px; margin:8px 0; background:#d6f0cc; }
+  .msg.err { background:#f8d7d2; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:6px; border-bottom:1px solid var(--line); font-size:14px; }
+  #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.8); display:none; align-items:center; justify-content:center; z-index:20; }
+  #lightbox img { max-width:95vw; max-height:95vh; }
+  @media (max-width:640px) { .report { grid-template-columns:1fr; } .report img { width:100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐱 Chak's Kitchen – panel</h1>
+  <nav id="tabs" style="display:none">
+    <button data-tab="reports" class="active">Zgłoszenia</button>
+    <button data-tab="codes">Kody</button>
+    <button data-tab="stats">Zaproszenia</button>
+  </nav>
+  <span style="flex:1"></span>
+  <span id="who" class="meta"></span>
+  <button id="login" class="primary">Zaloguj przez Google</button>
+  <button id="logout" style="display:none">Wyloguj</button>
+</header>
+<main>
+  <div id="flash"></div>
+  <section id="tab-reports" style="display:none">
+    <div class="row" style="margin-bottom:10px">
+      <select id="report-filter"><option value="new">Nowe</option><option value="all">Wszystkie</option></select>
+      <button id="reload-reports">Odśwież</button>
+    </div>
+    <div id="reports"></div>
+  </section>
+  <section id="tab-codes" style="display:none">
+    <div class="card">
+      <h3 style="margin-top:0">Nowy kod podarunkowy</h3>
+      <div class="grid">
+        <div><label>Kod (A-Z, 0-9, -)</label><input id="c-code" placeholder="REDDIT50"></div>
+        <div><label>Limit użyć (0 = bez limitu)</label><input id="c-max" type="number" value="100" min="0"></div>
+        <div><label>Ważny do (puste = bezterminowo)</label><input id="c-exp" type="date"></div>
+      </div>
+      <div id="c-rewards" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button id="c-create" class="primary">Utwórz kod</button></div>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Kody</h3><table id="codes"></table></div>
+  </section>
+  <section id="tab-stats" style="display:none">
+    <div class="card" id="stats"></div>
+  </section>
+</main>
+<div id="lightbox"><img alt=""></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, orderBy, limit, getDocs, addDoc, setDoc, updateDoc, doc, serverTimestamp, Timestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ▼ Wklej tutaj firebaseConfig z konsoli Firebase (aplikacja Web „Admin"). To nie jest tajne.
+const firebaseConfig = {
+  apiKey: "AIzaSyAGtjXtEHNnNEM_cffmeebhzBkCAU4hMNA",
+  authDomain: "chak-s-kitchen.firebaseapp.com",
+  projectId: "chak-s-kitchen",
+  storageBucket: "chak-s-kitchen.firebasestorage.app",
+  messagingSenderId: "392519624774",
+  appId: "1:392519624774:web:c7939791853640375f4247",
+  measurementId: "G-N7DTTM4NKF"
+};
+
+const ADMIN_EMAIL = "faber.faberski@gmail.com";
+const ITEMS = [
+  ["", "— brak —"],
+  ["energy_chest:1", "Duża skrzynia (energia)"],
+  ["special_chest:1", "Skrzynia z żetonami"],
+  ["gift:1", "Prezent dzienny"],
+  ["energy_tokens:1", "Żeton energii 1"], ["energy_tokens:2", "Żeton energii 2"],
+  ["energy_tokens:3", "Żeton energii 3"], ["energy_tokens:4", "Żeton energii 4"],
+  ["bronze_orb:1", "Orb brązowy"], ["silver_orb:1", "Orb srebrny"], ["gold_orb:1", "Orb złoty"],
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function flash(text, err = false) {
+  const el = document.createElement("div"); el.className = "msg" + (err ? " err" : ""); el.textContent = text;
+  $("#flash").prepend(el); setTimeout(() => el.remove(), 6000);
+}
+
+if (!firebaseConfig) { $("#flash").innerHTML = '<div class="msg err">Brak firebaseConfig w pliku panelu.</div>'; throw new Error("no config"); }
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// ── Formularz nagród (wspólny dla prezentów i kodów) ──
+function rewardsForm(prefix) {
+  const opts = ITEMS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  return `<div class="grid">
+    <div><label>💎 Diamenty</label><input type="number" min="0" value="0" id="${prefix}-gems"></div>
+    <div><label>⚡ Energia</label><input type="number" min="0" value="0" id="${prefix}-energy"></div>
+    <div><label>🟠 Bursztyn</label><input type="number" min="0" value="0" id="${prefix}-amber"></div>
+    <div><label>🪙 Monety</label><input type="number" min="0" value="0" id="${prefix}-coins"></div>
+    <div><label>Przedmiot 1</label><select id="${prefix}-i1">${opts}</select></div>
+    <div><label>Przedmiot 2</label><select id="${prefix}-i2">${opts}</select></div>
+    <div><label>Przedmiot 3</label><select id="${prefix}-i3">${opts}</select></div>
+  </div>`;
+}
+function readRewards(prefix) {
+  const r = {};
+  for (const k of ["gems", "energy", "amber", "coins"]) {
+    const n = parseInt($(`#${prefix}-${k}`).value || "0", 10);
+    if (n > 0) r[k] = n;
+  }
+  const items = [];
+  for (const i of [1, 2, 3]) {
+    const v = $(`#${prefix}-i${i}`).value;
+    if (v) { const [chain, level] = v.split(":"); items.push({ chain, level: parseInt(level, 10) }); }
+  }
+  if (items.length) r.items = items;
+  return r;
+}
+function describeRewards(r = {}) {
+  const parts = [];
+  if (r.gems) parts.push(`💎${r.gems}`); if (r.energy) parts.push(`⚡${r.energy}`);
+  if (r.amber) parts.push(`🟠${r.amber}`); if (r.coins) parts.push(`🪙${r.coins}`);
+  for (const it of r.items || []) parts.push((ITEMS.find(([v]) => v === `${it.chain}:${it.level}`) || [0, it.chain])[1]);
+  return parts.join(", ") || "—";
+}
+
+// ── Zgłoszenia ──
+async function loadReports() {
+  const box = $("#reports"); box.innerHTML = '<p class="meta">Ładowanie…</p>';
+  const base = collection(db, "reports");
+  const q = $("#report-filter").value === "new"
+    ? query(base, where("status", "==", "new"), limit(50))
+    : query(base, orderBy("created", "desc"), limit(50));
+  try {
+    const snap = await getDocs(q);
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0));
+    box.innerHTML = rows.length ? "" : '<p class="meta">Brak zgłoszeń.</p>';
+    for (const r of rows) box.appendChild(reportCard(r));
+  } catch (e) { box.innerHTML = ""; flash("Błąd: " + e.message, true); }
+}
+function reportCard(r) {
+  const el = document.createElement("div"); el.className = "card";
+  const date = r.created?.toDate ? r.created.toDate().toLocaleString("pl-PL") : "";
+  el.innerHTML = `<div class="report"><div>
+      <div class="row"><b>Gracz ${esc(r.player)}</b><span class="tag ${esc(r.status)}">${esc(r.status)}</span>
+        <span class="meta">${esc(date)}</span></div>
+      <div class="meta">v${esc(r.version)} · ${esc(r.device)} · ${esc(r.os)} · kontrakty: ${esc(r.contracts)} · ${esc(r.locale)}</div>
+      <p>${esc(r.text)}</p>
+      <div class="row"><button class="primary" data-act="gift">🎁 Wyślij prezent</button>
+        <button data-act="done">✓ Załatwione</button></div>
+      <div class="gift-form">
+        <div class="grid" style="margin-bottom:8px">
+          <div style="grid-column:1/-1"><label>Tytuł</label><input data-f="title" value="A gift for you!" style="width:100%"></div>
+          <div style="grid-column:1/-1"><label>Wiadomość (po angielsku)</label>
+            <input data-f="message" value="Thanks for reporting a bug! Here's a little something from Chak." style="width:100%"></div>
+        </div>
+        ${rewardsForm("g-" + r.id)}
+        <div class="row" style="margin-top:8px"><button class="primary" data-act="send">Wyślij</button></div>
+      </div>
+    </div>
+    <div>${r.image ? `<img src="data:image/jpeg;base64,${r.image}" alt="zrzut">` : '<span class="meta">bez obrazka</span>'}</div></div>`;
+  el.querySelector('[data-act="gift"]').onclick = () => el.querySelector(".gift-form").classList.toggle("open");
+  el.querySelector('[data-act="done"]').onclick = async () => {
+    try { await updateDoc(doc(db, "reports", r.id), { status: "done" }); flash("Oznaczono jako załatwione."); loadReports(); }
+    catch (e) { flash("Błąd: " + e.message, true); }
+  };
+  el.querySelector('[data-act="send"]').onclick = async () => {
+    const rewards = readRewards("g-" + r.id);
+    if (!Object.keys(rewards).length) return flash("Wybierz nagrodę.", true);
+    try {
+      await addDoc(collection(db, "gifts"), {
+        uid: r.uid, title: el.querySelector('[data-f="title"]').value,
+        message: el.querySelector('[data-f="message"]').value, rewards,
+        claimed: false, created: serverTimestamp(), report_id: r.id,
+      });
+      await updateDoc(doc(db, "reports", r.id), { status: "gifted" });
+      flash(`Prezent wysłany graczowi ${r.player}: ${describeRewards(rewards)}`); loadReports();
+    } catch (e) { flash("Błąd: " + e.message, true); }
+  };
+  const img = el.querySelector("img");
+  if (img) img.onclick = () => { $("#lightbox img").src = img.src; $("#lightbox").style.display = "flex"; };
+  return el;
+}
+$("#lightbox").onclick = () => $("#lightbox").style.display = "none";
+$("#reload-reports").onclick = loadReports;
+$("#report-filter").onchange = loadReports;
+
+// ── Kody ──
+$("#c-rewards").innerHTML = rewardsForm("c");
+$("#c-create").onclick = async () => {
+  const code = $("#c-code").value.trim().toUpperCase();
+  if (!/^[A-Z0-9-]{4,24}$/.test(code)) return flash("Kod: 4–24 znaki A-Z, 0-9, myślnik.", true);
+  const rewards = readRewards("c");
+  if (!Object.keys(rewards).length) return flash("Wybierz nagrodę.", true);
+  const exp = $("#c-exp").value;
+  try {
+    await setDoc(doc(db, "codes", code), {
+      rewards, max_uses: parseInt($("#c-max").value || "0", 10), uses: 0, active: true,
+      expires: exp ? Timestamp.fromDate(new Date(exp + "T23:59:59")) : 0, created: serverTimestamp(),
+    });
+    flash(`Kod ${code} utworzony: ${describeRewards(rewards)}`); $("#c-code").value = ""; loadCodes();
+  } catch (e) { flash("Błąd: " + e.message, true); }
+};
+async function loadCodes() {
+  const t = $("#codes");
+  try {
+    const snap = await getDocs(query(collection(db, "codes"), limit(100)));
+    t.innerHTML = "<tr><th>Kod</th><th>Nagroda</th><th>Użycia</th><th>Ważny do</th><th>Aktywny</th></tr>";
+    for (const d of snap.docs) {
+      const c = d.data();
+      const exp = c.expires?.toDate ? c.expires.toDate().toLocaleDateString("pl-PL") : "—";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><b>${esc(d.id)}</b></td><td>${esc(describeRewards(c.rewards))}</td>
+        <td>${c.uses} / ${c.max_uses || "∞"}</td><td>${exp}</td>
+        <td><button>${c.active ? "✓ tak (wyłącz)" : "✗ nie (włącz)"}</button></td>`;
+      tr.querySelector("button").onclick = async () => { await updateDoc(doc(db, "codes", d.id), { active: !c.active }); loadCodes(); };
+      t.appendChild(tr);
+    }
+  } catch (e) { flash("Błąd: " + e.message, true); }
+}
+
+// ── Zaproszenia ──
+async function loadStats() {
+  try {
+    const snap = await getDocs(query(collection(db, "referrals"), limit(1000)));
+    const all = snap.docs.map(d => d.data());
+    const done = all.filter(r => r.completed).length;
+    const inviters = new Set(all.map(r => r.inviter_uid)).size;
+    $("#stats").innerHTML = `<h3 style="margin-top:0">Zaproszenia</h3>
+      <p>Zaproszonych graczy: <b>${all.length}</b><br>Ukończyło 1. kontrakt: <b>${done}</b><br>Zapraszających: <b>${inviters}</b></p>`;
+  } catch (e) { flash("Błąd: " + e.message, true); }
+}
+
+// ── Zakładki / logowanie ──
+for (const b of document.querySelectorAll("#tabs button")) {
+  b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+    for (const t of ["reports", "codes", "stats"]) $("#tab-" + t).style.display = t === b.dataset.tab ? "" : "none";
+    ({ reports: loadReports, codes: loadCodes, stats: loadStats })[b.dataset.tab]();
+  };
+}
+$("#login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => flash(e.message, true));
+$("#logout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, (user) => {
+  const ok = !!user && user.email === ADMIN_EMAIL;
+  $("#who").textContent = user ? user.email : "";
+  $("#login").style.display = user ? "none" : "";
+  $("#logout").style.display = user ? "" : "none";
+  $("#tabs").style.display = ok ? "" : "none";
+  $("#tab-reports").style.display = ok ? "" : "none";
+  if (user && !ok) flash("To konto nie ma dostępu do panelu.", true);
+  if (ok) loadReports();
+});
+</script>
+</body>
+</html>
