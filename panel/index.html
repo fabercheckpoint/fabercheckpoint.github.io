@@ -131,6 +131,7 @@ function rewardsForm(prefix) {
     <div><label>Przedmiot 1</label><select id="${prefix}-i1">${opts}</select></div>
     <div><label>Przedmiot 2</label><select id="${prefix}-i2">${opts}</select></div>
     <div><label>Przedmiot 3</label><select id="${prefix}-i3">${opts}</select></div>
+    <div style="grid-column:1/-1"><label><input type="checkbox" id="${prefix}-vip"> 👑 VIP Pass na bieżący miesiąc (gra od v155)</label></div>
   </div>`;
 }
 function readRewards(prefix) {
@@ -145,12 +146,14 @@ function readRewards(prefix) {
     if (v) { const [chain, level] = v.split(":"); items.push({ chain, level: parseInt(level, 10) }); }
   }
   if (items.length) r.items = items;
+  if ($(`#${prefix}-vip`)?.checked) r.vip = true;
   return r;
 }
 function describeRewards(r = {}) {
   const parts = [];
   if (r.gems) parts.push(`💎${r.gems}`); if (r.energy) parts.push(`⚡${r.energy}`);
   if (r.amber) parts.push(`🟠${r.amber}`); if (r.coins) parts.push(`🪙${r.coins}`);
+  if (r.vip) parts.push("👑 VIP");
   for (const it of r.items || []) parts.push((ITEMS.find(([v]) => v === `${it.chain}:${it.level}`) || [0, it.chain])[1]);
   return parts.join(", ") || "—";
 }
