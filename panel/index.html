@@ -131,7 +131,7 @@ function rewardsForm(prefix) {
     <div><label>Przedmiot 1</label><select id="${prefix}-i1">${opts}</select></div>
     <div><label>Przedmiot 2</label><select id="${prefix}-i2">${opts}</select></div>
     <div><label>Przedmiot 3</label><select id="${prefix}-i3">${opts}</select></div>
-    <div style="grid-column:1/-1"><label><input type="checkbox" id="${prefix}-vip"> 👑 VIP Pass na bieżący miesiąc (gra od v155)</label></div>
+    <div><label>👑 VIP Pass (gra od v155)</label><select id="${prefix}-vip"><option value="">— brak —</option><option value="1">VIP na bieżący miesiąc</option></select></div>
   </div>`;
 }
 function readRewards(prefix) {
@@ -146,7 +146,7 @@ function readRewards(prefix) {
     if (v) { const [chain, level] = v.split(":"); items.push({ chain, level: parseInt(level, 10) }); }
   }
   if (items.length) r.items = items;
-  if ($(`#${prefix}-vip`)?.checked) r.vip = true;
+  if ($(`#${prefix}-vip`)?.value === "1") r.vip = true;
   return r;
 }
 function describeRewards(r = {}) {
